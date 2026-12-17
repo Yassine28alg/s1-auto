@@ -2,6 +2,6 @@
 
 موقع لتجميع دروس وتمارين S1 Auto. أي طالب يضيف صوراً وملفات ومجلدات، والمشرف يراجعها قبل أن تظهر للجميع.
 
-- `docs/index.html`: الموقع (GitHub Pages)
+- `docs/index.html`: الموقع، منشور على https://s1-auto.vercel.app (`cd docs; vercel deploy --prod`)
 - `supabase/migrations/`: قاعدة البيانات وقواعد الحماية (RLS)
 - `tools/`: سكربتات محلية للمشرف (استيراد مجلد، إنشاء حساب المشرف)

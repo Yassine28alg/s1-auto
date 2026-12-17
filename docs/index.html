@@ -179,9 +179,20 @@
 <dialog id="loginDlg">
   <form class="dlg" id="loginForm">
     <h2>دخول المشرف</h2>
-    <p class="hint">للمراجعة والنشر فقط.</p>
-    <div class="field"><label for="lemail">البريد</label><input id="lemail" type="email" autocomplete="username" required></div>
-    <div class="field"><label for="lpass">كلمة المرور</label><input id="lpass" type="password" autocomplete="current-password" required></div>
+    <div id="step1">
+      <p class="hint">للمراجعة والنشر فقط.</p>
+      <div class="field"><label for="lemail">البريد</label><input id="lemail" type="email" autocomplete="username"></div>
+      <div class="field"><label for="lpass">كلمة المرور</label><input id="lpass" type="password" autocomplete="current-password"></div>
+    </div>
+    <div id="step2" hidden>
+      <div id="enrollBox" hidden>
+        <p class="hint">أول مرة: امسح هذا الرمز بتطبيق Google Authenticator (أو أي تطبيق رموز) على هاتفك، ثم اكتب الرمز المكوّن من 6 أرقام. بعدها سيُطلب منك هذا الرمز في كل دخول.</p>
+        <div style="display:grid;place-items:center;background:#fff;border-radius:12px;padding:10px;margin-bottom:8px"><img id="qr" alt="QR" style="width:200px;height:200px"></div>
+        <p class="hint" style="direction:ltr;text-align:center;word-break:break-all">إن لم يعمل المسح، أدخل هذا المفتاح يدوياً: <b id="secret"></b></p>
+      </div>
+      <p class="hint" id="codeHint">اكتب الرمز من تطبيق المصادقة على هاتفك.</p>
+      <div class="field"><label for="lcode">الرمز (6 أرقام)</label><input id="lcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="letter-spacing:6px;text-align:center;font-size:1.3rem;direction:ltr"></div>
+    </div>
     <div class="err" id="loginErr"></div>
     <div class="row">
       <button class="btn primary" type="submit">دخول</button>
@@ -472,20 +483,61 @@ $('addGo').onclick = async () => {
 };
 
 // ---------- admin ----------
-$('loginBtn').onclick = () => { $('loginErr').textContent = ''; $('loginDlg').showModal(); };
-$('loginCancel').onclick = () => $('loginDlg').close();
+// Login = password, then a 6-digit code from an authenticator app (TOTP).
+// The database only grants admin rights to a session verified with the code (aal2).
+let mfaFactorId = null;
+function loginStep(n) { $('step1').hidden = n !== 1; $('step2').hidden = n !== 2; $('loginErr').textContent = ''; }
+$('loginBtn').onclick = () => { loginStep(1); $('lpass').value = ''; $('lcode').value = ''; $('loginDlg').showModal(); };
+$('loginCancel').onclick = async () => {
+  $('loginDlg').close();
+  if (!$('step2').hidden) { await sb.auth.signOut(); }
+};
+async function prepareCodeStep() {
+  const { data, error } = await sb.auth.mfa.listFactors();
+  if (error) throw error;
+  const verified = (data.totp || []).find(f => f.status === 'verified');
+  if (verified) {
+    mfaFactorId = verified.id; $('enrollBox').hidden = true;
+  } else {
+    for (const f of (data.all || []).filter(f => f.factor_type === 'totp' && f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
+    const en = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'S1 Auto' });
+    if (en.error) throw en.error;
+    mfaFactorId = en.data.id;
+    $('qr').src = en.data.totp.qr_code;
+    $('secret').textContent = en.data.totp.secret;
+    $('enrollBox').hidden = false;
+  }
+  loginStep(2); $('lcode').focus();
+}
 $('loginForm').onsubmit = async (e) => {
   e.preventDefault();
-  const { error } = await sb.auth.signInWithPassword({ email: $('lemail').value.trim(), password: $('lpass').value });
-  if (error) { $('loginErr').textContent = 'بيانات غير صحيحة.'; return; }
-  $('loginDlg').close();
-  await checkAdmin(); await loadAll();
+  const err = $('loginErr');
+  try {
+    if (!$('step1').hidden) {
+      const { error } = await sb.auth.signInWithPassword({ email: $('lemail').value.trim(), password: $('lpass').value });
+      $('lpass').value = '';
+      if (error) { err.textContent = 'بيانات غير صحيحة.'; return; }
+      await prepareCodeStep();
+      return;
+    }
+    const code = $('lcode').value.replace(/\D/g, '');
+    if (code.length !== 6) { err.textContent = 'الرمز 6 أرقام.'; return; }
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: mfaFactorId, code });
+    if (error) { err.textContent = 'الرمز غير صحيح أو انتهت صلاحيته، جرّب الرمز الجديد.'; $('lcode').value = ''; return; }
+    $('loginDlg').close();
+    await checkAdmin(); await loadAll();
+    if (isAdmin) toast('مرحباً، أنت في وضع المشرف.');
+  } catch (ex) { err.textContent = 'حدث خطأ: ' + (ex.message || ex); }
 };
 $('logoutBtn').onclick = async () => { await sb.auth.signOut(); isAdmin = false; applyAdminUi(); await loadAll(); };
 async function checkAdmin() {
   const { data: { session } } = await sb.auth.getSession();
   isAdmin = false;
-  if (session) { const { data } = await sb.from('admins').select('user_id').eq('user_id', session.user.id).maybeSingle(); isAdmin = !!data; }
+  if (session) {
+    const aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal.data?.currentLevel !== 'aal2') { await sb.auth.signOut(); }
+    else { const { data } = await sb.from('admins').select('user_id').eq('user_id', session.user.id).maybeSingle(); isAdmin = !!data; }
+  }
   applyAdminUi();
 }
 let adminIp = false;
