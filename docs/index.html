@@ -6,6 +6,11 @@
 <title>S1 Auto: مكتبة الدفعة</title>
 <meta property="og:title" content="S1 Auto">
 <meta property="og:type" content="website">
+<meta name="description" content="&#8203;">
+<meta property="og:description" content="&#8203;">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="S1 Auto">
+<meta name="twitter:description" content="&#8203;">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -80,7 +85,7 @@
   dialog::backdrop { background: rgba(0,0,0,.45); }
   .dlg { padding: 20px; }
   .dlg h2 { margin: 0 0 4px; font-size: 1.15rem; }
-  .dlg p.hint { margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
+  .dlg .hint { margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
   .field { display: grid; gap: 4px; margin-bottom: 12px; }
   .field label { font-size: .88rem; color: var(--muted); }
   .field input, .field textarea { padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; }
@@ -152,7 +157,7 @@
 <dialog id="addDlg">
   <form class="dlg" method="dialog" id="addForm">
     <h2>إضافة إلى: <span id="addWhere"></span></h2>
-    <p class="hint" id="addHint">ستظهر إضافتك للجميع بعد مراجعة المشرف. ستراها أنت فوراً على هذا الجهاز.</p>
+    <div class="hint" id="addHint">ستظهر إضافتك للجميع بعد مراجعة المشرف. ستراها أنت فوراً على هذا الجهاز.</div>
     <div class="tabs">
       <button type="button" data-tab="files" class="on">رفع ملفات</button>
       <button type="button" data-tab="folder">مجلد جديد</button>
@@ -181,17 +186,17 @@
   <form class="dlg" id="loginForm">
     <h2>دخول المشرف</h2>
     <div id="step1">
-      <p class="hint">للمراجعة والنشر فقط.</p>
+      <div class="hint">للمراجعة والنشر فقط.</div>
       <div class="field"><label for="lemail">البريد</label><input id="lemail" type="email" autocomplete="username"></div>
       <div class="field"><label for="lpass">كلمة المرور</label><input id="lpass" type="password" autocomplete="current-password"></div>
     </div>
     <div id="step2" hidden>
       <div id="enrollBox" hidden>
-        <p class="hint">أول مرة: امسح هذا الرمز بتطبيق Google Authenticator (أو أي تطبيق رموز) على هاتفك، ثم اكتب الرمز المكوّن من 6 أرقام. بعدها سيُطلب منك هذا الرمز في كل دخول.</p>
+        <div class="hint">أول مرة: امسح هذا الرمز بتطبيق Google Authenticator (أو أي تطبيق رموز) على هاتفك، ثم اكتب الرمز المكوّن من 6 أرقام. بعدها سيُطلب منك هذا الرمز في كل دخول.</div>
         <div style="display:grid;place-items:center;background:#fff;border-radius:12px;padding:10px;margin-bottom:8px"><img id="qr" alt="QR" style="width:200px;height:200px"></div>
-        <p class="hint" style="direction:ltr;text-align:center;word-break:break-all">إن لم يعمل المسح، أدخل هذا المفتاح يدوياً: <b id="secret"></b></p>
+        <div class="hint" style="direction:ltr;text-align:center;word-break:break-all">إن لم يعمل المسح، أدخل هذا المفتاح يدوياً: <b id="secret"></b></div>
       </div>
-      <p class="hint" id="codeHint">اكتب الرمز من تطبيق المصادقة على هاتفك.</p>
+      <div class="hint" id="codeHint">اكتب الرمز من تطبيق المصادقة على هاتفك.</div>
       <div class="field"><label for="lcode">الرمز (6 أرقام)</label><input id="lcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="letter-spacing:6px;text-align:center;font-size:1.3rem;direction:ltr"></div>
     </div>
     <div class="err" id="loginErr"></div>
@@ -206,7 +211,7 @@
 <dialog id="pendDlg" class="pend">
   <div class="dlg">
     <h2>الإضافات في الانتظار</h2>
-    <p class="hint">«نشر» يجعلها ظاهرة للجميع. نشر ملف داخل مجلد جديد ينشر المجلد أيضاً.</p>
+    <div class="hint">«نشر» يجعلها ظاهرة للجميع. نشر ملف داخل مجلد جديد ينشر المجلد أيضاً.</div>
     <div class="pend-list" id="pendList"></div>
     <div class="row">
       <button class="btn primary" id="approveAll">نشر الكل</button>
