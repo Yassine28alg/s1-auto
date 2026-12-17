@@ -145,7 +145,7 @@
   <div class="bar"><nav class="crumbs" id="crumbs"></nav></div>
   <section id="view"></section>
 </main>
-<footer>S1 Auto<span id="loginWrap" hidden> · <button class="link" id="loginBtn">دخول المشرف</button></span></footer>
+<footer>S1 Auto<button id="loginBtn" hidden></button></footer>
 
 <!-- Add dialog -->
 <dialog id="addDlg">
@@ -288,9 +288,17 @@ async function loadAll() {
   if (isAdmin) updatePendingCount();
 }
 
+// Folders by name; files in their set order (position), then newer uploads by upload time.
+function byOrder(a, b) {
+  if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
+  if (a.kind === 'folder') return collator.compare(a.name, b.name);
+  const pa = a.position ?? Infinity, pb = b.position ?? Infinity;
+  if (pa !== pb) return pa - pb;
+  if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
+  return collator.compare(a.name, b.name);
+}
 function children(pid) {
-  return [...nodes.values()].filter(n => (n.parent_id || null) === pid)
-    .sort((a, b) => (a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === 'folder' ? -1 : 1));
+  return [...nodes.values()].filter(n => (n.parent_id || null) === pid).sort(byOrder);
 }
 function pathOf(id) { const p = []; let n = nodes.get(id); while (n) { p.unshift(n); n = nodes.get(n.parent_id); } return p; }
 function countFiles(id) { let c = 0; for (const n of children(id)) c += n.kind === 'file' ? 1 : countFiles(n.id); return c; }
@@ -540,13 +548,19 @@ async function checkAdmin() {
   }
   applyAdminUi();
 }
-let adminIp = false;
+// No visible admin entry for anyone. The login opens with 5 quick taps on the "S1 Auto" wordmark,
+// and only from the owner's registered IPs.
+let adminIp = false, taps = [];
 async function checkAdminIp() {
-  // Only the owner's registered IPs see the login entry; "?admin" in the URL is the fallback if the IP changes.
   const { data } = await sb.rpc('is_admin_ip');
-  adminIp = data === true || new URLSearchParams(location.search).has('admin');
+  adminIp = data === true;
 }
-function applyAdminUi() { $('adminStrip').hidden = !isAdmin; $('loginWrap').hidden = isAdmin || !adminIp; }
+document.querySelector('.wordmark').addEventListener('click', () => {
+  const now = Date.now();
+  taps = taps.filter(t => now - t < 2500); taps.push(now);
+  if (taps.length >= 5 && adminIp && !isAdmin) { taps = []; $('loginBtn').click(); }
+});
+function applyAdminUi() { $('adminStrip').hidden = !isAdmin; }
 function pendingNodes() { return [...nodes.values()].filter(n => n.status === 'pending').sort((a, b) => a.created_at < b.created_at ? -1 : 1); }
 function updatePendingCount() { const c = pendingNodes().length; $('pendCount').textContent = c ? `${c} إضافة في الانتظار` : 'لا توجد إضافات في الانتظار'; }
 
