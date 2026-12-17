@@ -142,14 +142,10 @@
     <div class="grow"></div>
     <button class="link" id="logoutBtn">خروج</button>
   </div>
-  <div class="notice" id="hello">
-    مكتبة دروس وتمارين S1 Auto. أي طالب يستطيع إضافة صور وملفات ومجلدات (TP، TD، امتحانات…) بالضغط على <b>«إضافة هنا»</b> داخل أي مجلد. تظهر الإضافة للجميع بعد أن يراجعها المشرف.
-    <button class="link" id="hideHello">إخفاء</button>
-  </div>
   <div class="bar"><nav class="crumbs" id="crumbs"></nav></div>
   <section id="view"></section>
 </main>
-<footer>S1 Auto · <button class="link" id="loginBtn">دخول المشرف</button></footer>
+<footer>S1 Auto<span id="loginWrap" hidden> · <button class="link" id="loginBtn">دخول المشرف</button></span></footer>
 
 <!-- Add dialog -->
 <dialog id="addDlg">
@@ -492,7 +488,13 @@ async function checkAdmin() {
   if (session) { const { data } = await sb.from('admins').select('user_id').eq('user_id', session.user.id).maybeSingle(); isAdmin = !!data; }
   applyAdminUi();
 }
-function applyAdminUi() { $('adminStrip').hidden = !isAdmin; $('loginBtn').hidden = isAdmin; }
+let adminIp = false;
+async function checkAdminIp() {
+  // Only the owner's registered IPs see the login entry; "?admin" in the URL is the fallback if the IP changes.
+  const { data } = await sb.rpc('is_admin_ip');
+  adminIp = data === true || new URLSearchParams(location.search).has('admin');
+}
+function applyAdminUi() { $('adminStrip').hidden = !isAdmin; $('loginWrap').hidden = isAdmin || !adminIp; }
 function pendingNodes() { return [...nodes.values()].filter(n => n.status === 'pending').sort((a, b) => a.created_at < b.created_at ? -1 : 1); }
 function updatePendingCount() { const c = pendingNodes().length; $('pendCount').textContent = c ? `${c} إضافة في الانتظار` : 'لا توجد إضافات في الانتظار'; }
 
@@ -545,10 +547,9 @@ $('approveAll').onclick = async () => {
 };
 
 // ---------- start ----------
-if (store.get('s1-hide-hello', false)) $('hello').hidden = true;
-$('hideHello').onclick = () => { $('hello').hidden = true; store.set('s1-hide-hello', true); };
 (async () => {
   currentId = decodeURIComponent(location.hash.replace(/^#\/?/, '')) || null;
+  await checkAdminIp();
   await checkAdmin();
   await loadAll();
 })();
