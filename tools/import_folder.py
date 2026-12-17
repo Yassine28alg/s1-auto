@@ -1,5 +1,5 @@
 """Import the local 's1 auto' folder into the site as published content (service key, local only)."""
-import io, json, os, sys, uuid, urllib.request, urllib.parse
+import io, json, urllib.error, os, sys, uuid, urllib.request, urllib.parse
 from PIL import Image, ImageOps, ImageFilter
 
 ROOT = sys.argv[1]
@@ -13,8 +13,16 @@ SVC = keys['service_role']; URL = 'https://dzutrykdmssofyoumgsq.supabase.co'
 H = {'apikey': SVC, 'Authorization': 'Bearer ' + SVC}
 
 def req(method, path, data=None, headers=None):
-    r = urllib.request.Request(URL + path, data=data, method=method, headers={**H, **(headers or {})})
-    with urllib.request.urlopen(r) as resp: return resp.read()
+    import time
+    for attempt in range(5):
+        try:
+            r = urllib.request.Request(URL + path, data=data, method=method, headers={**H, **(headers or {})})
+            with urllib.request.urlopen(r, timeout=120) as resp: return resp.read()
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or attempt == 4: raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 4: raise
+        time.sleep(3 * (attempt + 1))
 
 def insert(row):
     req('POST', '/rest/v1/nodes', json.dumps(row).encode(), {'Content-Type': 'application/json', 'Prefer': 'return=minimal'})
