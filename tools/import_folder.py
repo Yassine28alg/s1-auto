@@ -3,11 +3,7 @@ import io, json, urllib.error, os, sys, uuid, urllib.request, urllib.parse
 from PIL import Image, ImageOps, ImageFilter
 
 ROOT = sys.argv[1]
-BLUR_BOTTOM = {  # photos where classmates appear from behind: blur the bottom strip
-    'Statistics and Probability/Solving sequences/photo_2026-12-17_21-46-21.jpg': 0.30,
-    'electronic/exam + solving/photo_25_2026-12-17_21-47-02.jpg': 0.30,
-    'ov/Solving sequences/CHAPTER 05/photo_2026-12-17_16-47-55.jpg': 0.40,
-}
+BLUR_BOTTOM = {}  # owner's rule: never blur the board; blur only visible faces, if any
 keys = {k['name']: k['api_key'] for k in json.load(open('keys.json')) if k['type'] == 'legacy'}
 SVC = keys['service_role']; URL = 'https://dzutrykdmssofyoumgsq.supabase.co'
 H = {'apikey': SVC, 'Authorization': 'Bearer ' + SVC}
